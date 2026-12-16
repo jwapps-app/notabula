@@ -8,6 +8,21 @@ colored by `currentColor`. */
 import type { ReactElement, SVGProps } from 'react'
 
 const PATHS: Record<string, ReactElement> = {
+  more: (
+    <>
+      <circle cx="5" cy="12" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+    </>
+  ),
+  search: (
+    <>
+      <circle cx="10.5" cy="10.5" r="7" />
+      <path d="m16 16 5 5" />
+    </>
+  ),
+  undo: <path d="m9 4-6 6 6 6M3 10h11a7 7 0 0 1 7 7v2" />,
+  redo: <path d="m15 4 6 6-6 6m6-6H10a7 7 0 0 0-7 7v2" />,
   archive: (
     <>
       <polyline points="21 8 21 21 3 21 3 8" />

@@ -138,10 +138,9 @@ function ToolbarButton({
       type="button"
       className={`tb-btn${isActive() ? ' active' : ''}`}
       title={title}
-      onMouseDown={(e) => {
-        e.preventDefault() // keep focus in the editor
-        onRun()
-      }}
+      aria-label={title}
+      onMouseDown={(e) => e.preventDefault()} // keep focus in the editor
+      onClick={onRun}
     >
       {label}
     </button>
@@ -164,6 +163,20 @@ export default function NoteEditor({
     'idle' | 'saving' | 'saved' | 'conflict' | 'offline'
   >('idle')
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const moreRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!moreOpen) return
+    const dismiss = (e: Event) => {
+      if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('focusin', dismiss)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('focusin', dismiss)
+    }
+  }, [moreOpen])
   // Reminder popover: datetime-local string while open, null when closed.
   const [reminderDraft, setReminderDraft] = useState<string | null>(null)
   // Notes created offline live under a local- id until the sync assigns one.
@@ -630,258 +643,10 @@ export default function NoteEditor({
         >
           ‹ Notes
         </button>
-        {!readOnly && (
-          <>
-            <ToolbarButton
-              label="B"
-              title="Bold"
-              isActive={() => editor.isActive('bold')}
-              onRun={() => editor.chain().focus().toggleBold().run()}
-            />
-            <ToolbarButton
-              label="I"
-              title="Italic"
-              isActive={() => editor.isActive('italic')}
-              onRun={() => editor.chain().focus().toggleItalic().run()}
-            />
-            <ToolbarButton
-              label="U"
-              title="Underline"
-              isActive={() => editor.isActive('underline')}
-              onRun={() => editor.chain().focus().toggleUnderline().run()}
-            />
-            <ToolbarButton
-              label="S"
-              title="Strikethrough"
-              isActive={() => editor.isActive('strike')}
-              onRun={() => editor.chain().focus().toggleStrike().run()}
-            />
-            <ToolbarButton
-              label={<Icon name="pen" size={16} />}
-              title="Highlight"
-              isActive={() => editor.isActive('highlight')}
-              onRun={() => editor.chain().focus().toggleHighlight().run()}
-            />
-            {/* Back to plain text: strips bold/italic/underline/strike/
-                highlight/code from the selection (and from what you type
-                next). Links are deliberately kept — un-linking an attached
-                file would orphan it — and block type (lists, headings) has
-                its own buttons, same as the iOS eraser. */}
-            <ToolbarButton
-              label={<Icon name="eraser" size={16} />}
-              title="Clear formatting"
-              isActive={() => false}
-              onRun={() =>
-                editor
-                  .chain()
-                  .focus()
-                  .unsetBold()
-                  .unsetItalic()
-                  .unsetUnderline()
-                  .unsetStrike()
-                  .unsetHighlight()
-                  .unsetCode()
-                  .run()
-              }
-            />
-            <ToolbarButton
-              label="H1"
-              title="Heading"
-              isActive={() => editor.isActive('heading', { level: 1 })}
-              onRun={() => outOfListsThen(editor, (c) => c.toggleHeading({ level: 1 }))}
-            />
-            <ToolbarButton
-              label="H2"
-              title="Subheading"
-              isActive={() => editor.isActive('heading', { level: 2 })}
-              onRun={() => outOfListsThen(editor, (c) => c.toggleHeading({ level: 2 }))}
-            />
-            <ToolbarButton
-              label="•"
-              title="Bulleted list"
-              isActive={() => editor.isActive('bulletList')}
-              onRun={() => toggleListKind(editor, 'bulletList')}
-            />
-            <ToolbarButton
-              label="1."
-              title="Numbered list"
-              isActive={() => editor.isActive('orderedList')}
-              onRun={() => toggleListKind(editor, 'orderedList')}
-            />
-            <ToolbarButton
-              label={<Icon name="check-square" size={16} />}
-              title="Checklist"
-              isActive={() => editor.isActive('taskList')}
-              onRun={() => toggleListKind(editor, 'taskList')}
-            />
-            {/* Nesting on a phone: no Tab key there, so the toolbar has to
-                offer it. Works on whichever list item the caret is in. */}
-            <ToolbarButton
-              label={<Icon name="indent" size={16} />}
-              title="Indent (nest under the item above)"
-              isActive={() => false}
-              onRun={() =>
-                editor.chain().focus().sinkListItem('listItem').run() ||
-                editor.chain().focus().sinkListItem('taskItem').run()
-              }
-            />
-            <ToolbarButton
-              label={<Icon name="outdent" size={16} />}
-              title="Outdent"
-              isActive={() => false}
-              onRun={() =>
-                editor.chain().focus().liftListItem('listItem').run() ||
-                editor.chain().focus().liftListItem('taskItem').run()
-              }
-            />
-            <ToolbarButton
-              label="❝"
-              title="Block quote"
-              isActive={() => editor.isActive('blockquote')}
-              onRun={() => outOfListsThen(editor, (c) => c.toggleBlockquote())}
-            />
-            <ToolbarButton
-              label={<Icon name="checks-down" size={16} />}
-              title="Move checked items to bottom"
-              isActive={() => false}
-              onRun={() => sortChecklists(editor)}
-            />
-            <button
-              type="button"
-              className="tb-btn"
-              title="Insert photo"
-              onMouseDown={(e) => {
-                e.preventDefault()
-                fileInputRef.current?.click()
-              }}
-            >
-              <Icon name="image" size={16} />
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              hidden
-              onChange={(e) => {
-                const files = imageFiles(e.target.files)
-                if (files.length && editor) void uploadAndInsert(editor.view, files)
-                e.target.value = ''
-              }}
-            />
-          </>
-        )}
-        <span className="spacer" />
-        <button
-          type="button"
-          className="tb-btn"
-          title="Print note"
-          onMouseDown={(e) => {
-            e.preventDefault()
-            window.print()
-          }}
-        >
-          <Icon name="printer" size={16} />
-        </button>
-        {onDelete && (
-          <button
-            type="button"
-            className="tb-btn"
-            title="Delete note"
-            onMouseDown={(e) => {
-              e.preventDefault()
-              onDelete()
-            }}
-          >
-            <Icon name="trash" size={16} />
-          </button>
-        )}
-        {note.role === 'owner' && !isLocal && !readOnly && (
-          <button
-            type="button"
-            className={`tb-btn${note.remind_at ? ' active' : ''}`}
-            title={note.remind_at ? 'Change or clear reminder' : 'Remind me'}
-            onMouseDown={(e) => {
-              e.preventDefault()
-              if (reminderDraft === null) openReminder()
-              else setReminderDraft(null)
-            }}
-          >
-            <Icon name="bell" size={16} filled={!!note.remind_at} />
-          </button>
-        )}
-        {!isLocal && !note.locked && (
-          <button
-            type="button"
-            className="tb-btn"
-            title="Edit history"
-            onMouseDown={(e) => {
-              e.preventDefault()
-              setHistoryOpen(true)
-            }}
-          >
-            <Icon name="clock" size={16} />
-          </button>
-        )}
-        {note.role === 'owner' && !isLocal && !readOnly && !note.locked && (
-          <button
-            type="button"
-            className="tb-btn"
-            title="Lock this note (encrypted)"
-            onMouseDown={(e) => {
-              e.preventDefault()
-              void lockNote()
-            }}
-          >
-            <Icon name="unlock" size={16} />
-          </button>
-        )}
-        {note.locked && (
-          <button
-            type="button"
-            className="tb-btn active"
-            title="Lock now — hide the content again"
-            onMouseDown={(e) => {
-              e.preventDefault()
-              void (async () => {
-                // Flush any in-flight edit before dropping the plaintext.
-                if (pendingRef.current) await save(editor)
-                onLockView?.()
-              })()
-            }}
-          >
-            <Icon name="lock" size={16} />
-          </button>
-        )}
-        {note.role === 'owner' && !isLocal && !readOnly && note.locked && (
-          <button
-            type="button"
-            className="tb-btn"
-            title="Remove lock — make this a normal note again"
-            onMouseDown={(e) => {
-              e.preventDefault()
-              void unlockNote()
-            }}
-          >
-            Remove Lock
-          </button>
-        )}
-        {onShare && (
-          <button
-            type="button"
-            className="tb-btn"
-            title="Share this note"
-            onMouseDown={(e) => {
-              e.preventDefault()
-              onShare()
-            }}
-          >
-            <Icon name="users" size={16} />
-          </button>
-        )}
         {note.role === 'owner' && !isLocal && folders.length > 0 && (
           <select
             className="folder-select"
+            aria-label="Move to folder"
             title="Move to folder"
             value={note.folder_id}
             onChange={(e) => void moveToFolder(e.target.value)}
@@ -893,13 +658,308 @@ export default function NoteEditor({
             ))}
           </select>
         )}
-        <span className="editor-meta" style={{ padding: 0 }}>
+        <span
+          className={`save-status${status === 'conflict' || status === 'offline' ? ' wide' : ''}`}
+          role="status"
+        >
           {status === 'saving' && 'Saving…'}
           {status === 'saved' && 'Saved'}
           {status === 'conflict' && 'Updated elsewhere — reloading'}
           {status === 'offline' && 'Saved on this device — will sync'}
         </span>
+        <span className="spacer" />
+        {note.role === 'owner' && !isLocal && !readOnly && !note.locked && (
+          <button
+            type="button"
+            className="tb-btn"
+            title="Lock this note (encrypted)"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              void lockNote()
+            }}
+          >
+            <Icon name="unlock" size={16} />
+          </button>
+        )}
+        {note.locked && (
+          <button
+            type="button"
+            className="tb-btn active"
+            title="Lock now — hide the content again"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              void (async () => {
+                // Flush any in-flight edit before dropping the plaintext.
+                if (pendingRef.current) await save(editor)
+                onLockView?.()
+              })()
+            }}
+          >
+            <Icon name="lock" size={16} />
+          </button>
+        )}
+        {onShare && (
+          <button
+            type="button"
+            className="tb-btn"
+            title="Share this note"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              onShare()
+            }}
+          >
+            <Icon name="users" size={16} />
+            <span className="share-label">Share</span>
+          </button>
+        )}
+        <div
+          ref={moreRef}
+          className="more-tools"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && moreOpen) {
+              setMoreOpen(false)
+              moreRef.current?.querySelector('button')?.focus()
+            }
+          }}
+        >
+          <button
+            type="button"
+            className="tb-btn more-toggle"
+            aria-label="More note actions"
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen(!moreOpen)}
+          >
+            <Icon name="more" />
+          </button>
+          <div className="extra-actions" onClick={() => setMoreOpen(false)}>
+            <button
+              type="button"
+              className="tb-btn"
+              title="Print note"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                window.print()
+              }}
+            >
+              <Icon name="printer" size={16} />
+              <span>Print note</span>
+            </button>
+            {note.role === 'owner' && !isLocal && !readOnly && (
+              <button
+                type="button"
+                className={`tb-btn${note.remind_at ? ' active' : ''}`}
+                title={note.remind_at ? 'Change or clear reminder' : 'Remind me'}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  if (reminderDraft === null) openReminder()
+                  else setReminderDraft(null)
+                }}
+              >
+                <Icon name="bell" size={16} filled={!!note.remind_at} />
+                <span>{note.remind_at ? 'Change reminder' : 'Remind me'}</span>
+              </button>
+            )}
+            {!isLocal && !note.locked && (
+              <button
+                type="button"
+                className="tb-btn"
+                title="Edit history"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setHistoryOpen(true)
+                }}
+              >
+                <Icon name="clock" size={16} />
+                <span>Edit history</span>
+              </button>
+            )}
+            {note.role === 'owner' && !isLocal && !readOnly && note.locked && (
+              <button
+                type="button"
+                className="tb-btn"
+                title="Remove lock — make this a normal note again"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  void unlockNote()
+                }}
+              >
+                <Icon name="unlock" size={16} /> Remove Lock
+              </button>
+            )}
+            {onDelete && (
+              <button
+                type="button"
+                className="tb-btn delete-action"
+                title="Delete note"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  onDelete()
+                }}
+              >
+                <Icon name="trash" size={16} />
+                <span>Delete note</span>
+              </button>
+            )}
+          </div>
+        </div>
       </div>
+      {!readOnly && (
+        <div className="editor-toolbar format-tools" role="group" aria-label="Formatting">
+          <ToolbarButton
+            label={<strong>B</strong>}
+            title="Bold"
+            isActive={() => editor.isActive('bold')}
+            onRun={() => editor.chain().focus().toggleBold().run()}
+          />
+          <ToolbarButton
+            label={<em>I</em>}
+            title="Italic"
+            isActive={() => editor.isActive('italic')}
+            onRun={() => editor.chain().focus().toggleItalic().run()}
+          />
+          <ToolbarButton
+            label={<u>U</u>}
+            title="Underline"
+            isActive={() => editor.isActive('underline')}
+            onRun={() => editor.chain().focus().toggleUnderline().run()}
+          />
+          <ToolbarButton
+            label={<s>S</s>}
+            title="Strikethrough"
+            isActive={() => editor.isActive('strike')}
+            onRun={() => editor.chain().focus().toggleStrike().run()}
+          />
+          <ToolbarButton
+            label={<Icon name="pen" size={16} />}
+            title="Highlight"
+            isActive={() => editor.isActive('highlight')}
+            onRun={() => editor.chain().focus().toggleHighlight().run()}
+          />
+          {/* Back to plain text: strips bold/italic/underline/strike/
+              highlight/code from the selection (and from what you type
+              next). Links are deliberately kept — un-linking an attached
+              file would orphan it — and block type (lists, headings) has
+              its own buttons, same as the iOS eraser. */}
+          <ToolbarButton
+            label={<Icon name="eraser" size={16} />}
+            title="Clear formatting"
+            isActive={() => false}
+            onRun={() =>
+              editor
+                .chain()
+                .focus()
+                .unsetBold()
+                .unsetItalic()
+                .unsetUnderline()
+                .unsetStrike()
+                .unsetHighlight()
+                .unsetCode()
+                .run()
+            }
+          />
+          <span className="tool-divider" aria-hidden="true" />
+          <ToolbarButton
+            label="H1"
+            title="Heading"
+            isActive={() => editor.isActive('heading', { level: 1 })}
+            onRun={() => outOfListsThen(editor, (c) => c.toggleHeading({ level: 1 }))}
+          />
+          <ToolbarButton
+            label="H2"
+            title="Subheading"
+            isActive={() => editor.isActive('heading', { level: 2 })}
+            onRun={() => outOfListsThen(editor, (c) => c.toggleHeading({ level: 2 }))}
+          />
+          <span className="tool-divider" aria-hidden="true" />
+          <ToolbarButton
+            label={<Icon name="rows" size={16} />}
+            title="Bulleted list"
+            isActive={() => editor.isActive('bulletList')}
+            onRun={() => toggleListKind(editor, 'bulletList')}
+          />
+          <ToolbarButton
+            label="1."
+            title="Numbered list"
+            isActive={() => editor.isActive('orderedList')}
+            onRun={() => toggleListKind(editor, 'orderedList')}
+          />
+          <ToolbarButton
+            label={<Icon name="check-square" size={16} />}
+            title="Checklist"
+            isActive={() => editor.isActive('taskList')}
+            onRun={() => toggleListKind(editor, 'taskList')}
+          />
+          {/* Nesting on a phone: no Tab key there, so the toolbar has to
+              offer it. Works on whichever list item the caret is in. */}
+          <ToolbarButton
+            label={<Icon name="indent" size={16} />}
+            title="Indent (nest under the item above)"
+            isActive={() => false}
+            onRun={() =>
+              editor.chain().focus().sinkListItem('listItem').run() ||
+              editor.chain().focus().sinkListItem('taskItem').run()
+            }
+          />
+          <ToolbarButton
+            label={<Icon name="outdent" size={16} />}
+            title="Outdent"
+            isActive={() => false}
+            onRun={() =>
+              editor.chain().focus().liftListItem('listItem').run() ||
+              editor.chain().focus().liftListItem('taskItem').run()
+            }
+          />
+          <ToolbarButton
+            label="❝"
+            title="Block quote"
+            isActive={() => editor.isActive('blockquote')}
+            onRun={() => outOfListsThen(editor, (c) => c.toggleBlockquote())}
+          />
+          <ToolbarButton
+            label={<Icon name="checks-down" size={16} />}
+            title="Move checked items to bottom"
+            isActive={() => false}
+            onRun={() => sortChecklists(editor)}
+          />
+          <span className="tool-divider" aria-hidden="true" />
+          <button
+            type="button"
+            className="tb-btn"
+            title="Insert photo"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              fileInputRef.current?.click()
+            }}
+          >
+            <Icon name="image" size={16} />
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={(e) => {
+              const files = imageFiles(e.target.files)
+              if (files.length && editor) void uploadAndInsert(editor.view, files)
+              e.target.value = ''
+            }}
+          />
+          <span className="tool-divider" aria-hidden="true" />
+          <ToolbarButton
+            label={<Icon name="undo" size={16} />}
+            title="Undo"
+            isActive={() => false}
+            onRun={() => editor.chain().focus().undo().run()}
+          />
+          <ToolbarButton
+            label={<Icon name="redo" size={16} />}
+            title="Redo"
+            isActive={() => false}
+            onRun={() => editor.chain().focus().redo().run()}
+          />
+        </div>
+      )}
       {reminderDraft !== null && (
         <div className="reminder-pop">
           <label>

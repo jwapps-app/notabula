@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FolderOut, NoteListItem } from '../lib/api'
 import { formatNoteDate } from '../lib/dates'
 import Icon from './Icon'
+import { APP_NAME } from '../constants/branding'
 
 /** How far the card slides open to reveal the two swipe actions. */
 const SWIPE_OPEN = -132
@@ -16,6 +17,7 @@ interface Props {
   isDeletedView: boolean
   /** New notes can only be created in a real folder view (not tag/deleted). */
   canCreate: boolean
+  showFolders: boolean
   /** Bulk select is for views of my own notes. */
   canBulk: boolean
   folders: FolderOut[]
@@ -104,9 +106,10 @@ function GalleryCard({
     <div
       className={`gallery-card${selected ? ' selected' : ''}`}
       role="button"
+      aria-pressed={selected}
       tabIndex={0}
       onClick={() => onSelect(note.id)}
-      onKeyDown={(e) => e.key === 'Enter' && onSelect(note.id)}
+      onKeyDown={(e) => e.target === e.currentTarget && e.key === 'Enter' && onSelect(note.id)}
     >
       <div className="gallery-thumb">
         {note.locked ? (
@@ -139,6 +142,7 @@ function GalleryCard({
 
 function NoteCard({
   note,
+  folderName,
   selected,
   isDeletedView,
   swiped,
@@ -151,6 +155,7 @@ function NoteCard({
   note: NoteListItem
   selected: boolean
   isDeletedView: boolean
+  folderName?: string
   /** True while this row is the list's one open swipe. */
   swiped: boolean
   /** Claim (id) or release (null) the list-wide open-swipe slot. */
@@ -290,35 +295,32 @@ function NoteCard({
           selected ? ' selected' : ''
         }`}
         role="button"
+        aria-pressed={selected}
         tabIndex={0}
         style={{
           transform: offset ? `translateX(${offset}px)` : undefined,
           transition: dragging ? 'none' : 'transform 0.2s ease',
         }}
         onClick={handleClick}
-        onKeyDown={(e) => e.key === 'Enter' && onSelect(note.id)}
+        onKeyDown={(e) => e.target === e.currentTarget && e.key === 'Enter' && onSelect(note.id)}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
         onTouchCancel={onTouchEnd}
       >
-        <p className="note-title">
-          {note.locked && (
-            <span className="note-lock">
-              <Icon name="lock" size={12} />{' '}
-            </span>
-          )}
-          {note.title || 'New Note'}
-        </p>
-        <div className="note-sub">
-          <span>{formatNoteDate(note.updated_at)}</span>
-          {note.owner_name && (
-            <span className="shared-by">
-              <Icon name="users" size={12} /> {note.owner_name}
-            </span>
-          )}
-          <span className="preview">{note.preview || 'No additional text'}</span>
+        <div className="note-heading">
+          <p className="note-title">
+            {note.locked && <Icon name="lock" size={14} />} {note.title || 'New Note'}
+          </p>
+          <time dateTime={note.updated_at}>{formatNoteDate(note.updated_at)}</time>
         </div>
+        <div className="note-sub">{note.preview || 'No additional text'}</div>
+        {(note.owner_name || folderName) && (
+          <div className="note-context">
+            <Icon name={note.owner_name ? 'users' : 'folder'} size={14} />
+            <span>{note.owner_name || folderName}</span>
+          </div>
+        )}
         {note.role === 'owner' && (
           <CardActions
             note={note}
@@ -339,6 +341,7 @@ export default function NoteList({
   selectedId,
   isDeletedView,
   canCreate,
+  showFolders,
   canBulk,
   folders,
   sortBy,
@@ -358,6 +361,7 @@ export default function NoteList({
   onRestore,
   onBack,
 }: Props) {
+  const folderNames = useMemo(() => new Map(folders.map((f) => [f.id, f.name])), [folders])
   const searching = query.trim().length > 0
   const [selectMode, setSelectMode] = useState(false)
   const [picked, setPicked] = useState<Set<string>>(new Set())
@@ -426,6 +430,7 @@ export default function NoteList({
           note={n}
           selected={selectMode ? picked.has(n.id) : n.id === selectedId}
           isDeletedView={isDeletedView}
+          folderName={showFolders ? folderNames.get(n.folder_id) : undefined}
           swiped={swipedId === n.id}
           onSwipe={setSwipedId}
           onSelect={handleSelect}
@@ -439,22 +444,26 @@ export default function NoteList({
   return (
     <div className="pane pane-list">
       <div className="pane-header">
-        <button className="back-btn" onClick={onBack}>
-          ‹ Folders
-        </button>
-        {!searching && onRenameTitle ? (
-          <h2>
-            <button
-              className="title-rename"
-              title="Rename this tag everywhere"
-              onClick={onRenameTitle}
-            >
-              {title} <Icon name="edit" size={13} />
-            </button>
-          </h2>
-        ) : (
-          <h2>{searching ? 'Search' : title}</h2>
-        )}
+        <div className="mobile-nav">
+          <button className="back-btn" onClick={onBack}>‹ Folders</button>
+          <strong>{APP_NAME}</strong>
+        </div>
+        <div className="list-heading">
+          {!searching && onRenameTitle ? (
+            <h2>
+              <button
+                className="title-rename"
+                title="Rename this tag everywhere"
+                onClick={onRenameTitle}
+              >
+                {title} <Icon name="edit" size={13} />
+              </button>
+            </h2>
+          ) : (
+            <h2>{searching ? 'Search' : title}</h2>
+          )}
+          <span className="list-count">{notes.length} {notes.length === 1 ? 'note' : 'notes'}</span>
+        </div>
         {canBulk && notes.length > 0 && (
           <button
             className="icon-btn select-toggle"
@@ -464,44 +473,43 @@ export default function NoteList({
             {selectMode ? <Icon name="x" size={17} /> : <Icon name="check-square" size={17} />}
           </button>
         )}
-        {canCreate && !selectMode && (
-          <button className="icon-btn" title="New note" onClick={onNewNote}>
-            <Icon name="compose" size={17} />
+        <span className="view-toggle">
+          <button
+            className={viewMode === 'list' ? 'active' : ''}
+            title="List view"
+            aria-pressed={viewMode === 'list'}
+            onClick={() => onViewModeChange('list')}
+          >
+            <Icon name="rows" size={18} />
           </button>
-        )}
+          <button
+            className={viewMode === 'gallery' ? 'active' : ''}
+            title="Gallery view"
+            aria-pressed={viewMode === 'gallery'}
+            onClick={() => onViewModeChange('gallery')}
+          >
+            <Icon name="grid" size={18} />
+          </button>
+        </span>
       </div>
       <div className="search-box">
+        <Icon name="search" size={17} />
         <input
-          placeholder="Search all notes"
+          type="search"
+          aria-label="Search all notes"
+          placeholder="Search notes"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
         />
       </div>
       <div className="list-sort">
         <label>
-          Sort:{' '}
-          <select value={sortBy} onChange={(e) => onSortChange(e.target.value as SortBy)}>
+          <select aria-label="Sort notes" value={sortBy} onChange={(e) => onSortChange(e.target.value as SortBy)}>
             <option value="updated">Last edited</option>
             <option value="created">Date created</option>
             <option value="title">Title</option>
           </select>
         </label>
-        <span className="view-toggle">
-          <button
-            className={viewMode === 'list' ? 'active' : ''}
-            title="List view"
-            onClick={() => onViewModeChange('list')}
-          >
-            <Icon name="rows" size={15} />
-          </button>
-          <button
-            className={viewMode === 'gallery' ? 'active' : ''}
-            title="Gallery view"
-            onClick={() => onViewModeChange('gallery')}
-          >
-            <Icon name="grid" size={15} />
-          </button>
-        </span>
       </div>
       <div className={`pane-scroll${selectMode ? ' selecting' : ''}`}>
         {notes.length === 0 && (
@@ -520,13 +528,22 @@ export default function NoteList({
                   <Icon name="pin" size={13} filled /> Pinned
                 </div>
                 {renderNotes(pinned)}
-                {others.length > 0 && <div className="note-group-label">Notes</div>}
+                {others.length > 0 && <div className="note-group-label">
+                  {sortBy === 'updated' ? 'Recent' : 'Notes'}
+                </div>}
               </>
             )}
             {renderNotes(others)}
           </>
         )}
       </div>
+      {canCreate && !selectMode && (
+        <div className="mobile-create">
+          <button className="new-note" onClick={onNewNote}>
+            <Icon name="plus" /> New note
+          </button>
+        </div>
+      )}
       {selectMode && (
         <div className="bulk-bar">
           <span>{picked.size} selected</span>

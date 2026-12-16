@@ -50,6 +50,7 @@ interface Props {
   hasSharedNotes: boolean
   selection: FolderSelection
   onSelect: (sel: FolderSelection) => void
+  onNewNote?: () => void
   onNewFolder: () => void
   onNewSubfolder: (parent: FolderOut) => void
   onRenameFolder: (folder: FolderOut) => void
@@ -64,6 +65,7 @@ export default function Sidebar({
   hasSharedNotes,
   selection,
   onSelect,
+  onNewNote,
   onNewFolder,
   onNewSubfolder,
   onRenameFolder,
@@ -84,13 +86,15 @@ export default function Sidebar({
   return (
     <div className="pane pane-sidebar">
       <div className="pane-header">
-        <h2>Folders</h2>
-        <button className="icon-btn" title="New folder" onClick={onNewFolder}>
-          <Icon name="plus" size={18} />
-        </button>
+        <img src="/favicon.svg" width="30" height="30" alt="" />
+        <h2>{APP_NAME}</h2>
       </div>
       <div className="pane-scroll">
-        <div className="sidebar-section">{APP_NAME}</div>
+        {onNewNote && (
+          <button className="new-note desktop-new" onClick={onNewNote}>
+            <Icon name="compose" /> New note
+          </button>
+        )}
         <button
           className={`folder-row${selection.kind === 'all' ? ' selected' : ''}`}
           onClick={() => onSelect({ kind: 'all' })}
@@ -103,6 +107,12 @@ export default function Sidebar({
             {folders.reduce((sum, f) => sum + f.note_count, 0)}
           </span>
         </button>
+        <div className="sidebar-section folder-heading">
+          Folders
+          <button className="icon-btn" title="New folder" onClick={onNewFolder}>
+            <Icon name="plus" />
+          </button>
+        </div>
         {folderTree(folders).map(({ folder: f, depth }) => (
           <button
             key={f.id}
@@ -255,7 +265,10 @@ export default function Sidebar({
         </button>
       </div>
       <div className="sidebar-footer">
-        <span>{user?.name}</span>
+        <span className="avatar" aria-hidden="true">
+          {user?.name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase()}
+        </span>
+        <span className="user-name">{user?.name}</span>
         <span className="footer-actions">
           <Link to="/settings" title="Settings" className="footer-link">
             <Icon name="settings" size={22} />

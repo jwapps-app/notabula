@@ -129,6 +129,7 @@ export default function NotesPage() {
   selectionRef.current = selection
 
   const isDeletedView = selection?.kind === 'deleted'
+  const canCreate = selection?.kind === 'folder' || selection?.kind === 'all'
   const searching = query.trim().length > 0
 
   // Everything in the sidebar goes stale on the same events, so it all
@@ -711,6 +712,7 @@ export default function NotesPage() {
         </div>
       )}
       <Sidebar
+        onNewNote={canCreate ? () => void handleNewNote() : undefined}
         folders={folders}
         tags={tags}
         sharedFolders={sharedFolders}
@@ -731,7 +733,8 @@ export default function NotesPage() {
         notes={sortedNotes}
         selectedId={openNote?.id ?? null}
         isDeletedView={isDeletedView}
-        canCreate={selection?.kind === 'folder' || selection?.kind === 'all'}
+        canCreate={canCreate}
+        showFolders={selection?.kind === 'all' || searching}
         canBulk={
           !isDeletedView &&
           selection?.kind !== 'shared' &&
@@ -801,7 +804,10 @@ export default function NotesPage() {
         />
       ) : (
         <div className="pane pane-editor">
-          <div className="empty-state">Select a note</div>
+          <div className="editor-empty">
+            <img src="/favicon.svg" width="44" height="44" alt="" />
+            Select a note
+          </div>
         </div>
       )}
       {shareTarget && (

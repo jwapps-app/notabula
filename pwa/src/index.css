@@ -1,39 +1,46 @@
-/* iOS-feel design system: system font stack, iOS grays, amber accent.
-   Not a pixel clone of Apple Notes — but it should feel native. */
-
 :root {
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto,
     Helvetica, Arial, sans-serif;
 
-  /* iOS system palette (light) */
-  --bg: #ffffff;
-  --bg-grouped: #f2f2f7;      /* iOS systemGroupedBackground */
-  --bg-sidebar: #f5f5f0;
-  --separator: rgba(60, 60, 67, 0.13);
-  --label: #1c1c1e;
-  --label-secondary: rgba(60, 60, 67, 0.6);
-  --label-tertiary: rgba(60, 60, 67, 0.3);
-  --accent: #c7920b;          /* notes-gold, distinct from Apple's */
-  --accent-soft: rgba(199, 146, 11, 0.14);
-  --destructive: #ff3b30;     /* iOS systemRed */
-  --pinned-bg: #fbf6e8;
-
+  color-scheme: light dark;
+  --bg: #fffdf9;
+  --bg-grouped: #f0eee8;
+  --bg-sidebar: #f3f1eb;
+  --bg-list: #faf9f6;
+  --separator: rgba(50, 46, 33, 0.13);
+  --label: #242520;
+  --label-secondary: #65655f;
+  --label-tertiary: #898982;
+  --accent: #80540a;
+  --action: #e7b854;
+  --action-ink: #272116;
+  --accent-soft: #f5e8c9;
+  --destructive: #c5342d;
+  --pinned-bg: #fbf3e1;
   --radius: 10px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1c1c1e;
-    --bg-grouped: #000000;
-    --bg-sidebar: #232326;
-    --separator: rgba(84, 84, 88, 0.6);
-    --label: #ffffff;
-    --label-secondary: rgba(235, 235, 245, 0.6);
-    --label-tertiary: rgba(235, 235, 245, 0.3);
-    --accent: #e6b800;
-    --accent-soft: rgba(230, 184, 0, 0.18);
-    --pinned-bg: #2a2618;
+    --bg: #2b2e2b;
+    --bg-grouped: #333633;
+    --bg-sidebar: #1d201f;
+    --bg-list: #242726;
+    --separator: rgba(222, 224, 211, 0.14);
+    --label: #f4f1ea;
+    --label-secondary: #babbb5;
+    --label-tertiary: #93948c;
+    --accent: #e8bd70;
+    --action: #e8bd70;
+    --accent-soft: #443b29;
+    --destructive: #ff847c;
+    --pinned-bg: #353126;
   }
+}
+
+:where(button, select, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 * {
@@ -129,8 +136,8 @@ button {
   padding: 13px;
   font-size: 17px;
   font-weight: 600;
-  color: #fff;
-  background: var(--accent);
+  color: var(--action-ink);
+  background: var(--action);
   border: none;
   border-radius: 12px;
   cursor: pointer;
@@ -368,25 +375,26 @@ button {
 
 /* ---------- Offline banner ---------- */
 
+.shell:has(.offline-banner) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
 .offline-banner {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 60;
+  grid-column: 1 / -1;
+
   text-align: center;
   font-size: 12.5px;
   padding: 7px 14px;
-  padding-bottom: max(7px, env(safe-area-inset-bottom));
-  background: var(--accent);
-  color: #fff;
+  padding-top: max(7px, env(safe-area-inset-top));
+  background: var(--action);
+  color: var(--action-ink);
 }
 
 /* ---------- Three-pane shell ---------- */
 
 .shell {
   display: grid;
-  grid-template-columns: 250px 320px 1fr;
+  grid-template-columns: clamp(218px, 18vw, 262px) clamp(300px, 25vw, 390px) minmax(0, 1fr);
   height: 100%;
   overflow: hidden;
 }
@@ -397,7 +405,7 @@ button {
  * so clicking a card never reflows the layout. */
 @media (min-width: 901px) {
   .shell[data-view='gallery'] {
-    grid-template-columns: 250px clamp(340px, 42vw, 940px) 1fr;
+    grid-template-columns: clamp(218px, 18vw, 262px) clamp(310px, 37vw, 940px) minmax(0, 1fr);
   }
 }
 
@@ -414,7 +422,7 @@ button {
 }
 
 .pane-list {
-  background: var(--bg-grouped);
+  background: var(--bg-list);
   border-right: 1px solid var(--separator);
 }
 
@@ -422,13 +430,63 @@ button {
   background: var(--bg);
 }
 
+.mobile-nav,
+.mobile-create,
+.shell:has(.pane-scroll.selecting) .desktop-new {
+  display: none;
+}
+
+.new-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  background: var(--action);
+  color: var(--action-ink);
+  border: 0;
+  border-radius: var(--radius);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.new-note:hover {
+  filter: brightness(0.96);
+}
+
+.desktop-new {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.pane-sidebar .pane-header {
+  justify-content: flex-start;
+  padding: max(18px, env(safe-area-inset-top)) 18px;
+}
+
+.list-heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.pane-header .list-heading h2 {
+  font-size: 23px;
+}
+
+.list-count,
+.save-status {
+  color: var(--label-secondary);
+  font-size: 13px;
+}
+
 .pane-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 12px 14px 8px;
-  padding-top: max(12px, env(safe-area-inset-top));
+  padding: max(18px, env(safe-area-inset-top)) 16px 14px;
   min-height: 48px;
 }
 
@@ -501,7 +559,7 @@ button {
 }
 
 .folder-row .glyph {
-  color: var(--accent);
+  color: var(--label-secondary);
   width: 20px;
   flex-shrink: 0;
   display: inline-flex;
@@ -521,7 +579,22 @@ button {
   font-size: 14px;
 }
 
+.folder-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.folder-row.selected .glyph {
+  color: var(--accent);
+}
+
+.folder-row:hover {
+  background: var(--separator);
+}
+
 .folder-row.selected {
+  font-weight: 600;
   background: var(--accent-soft);
 }
 
@@ -573,11 +646,28 @@ button {
   letter-spacing: 0;
 }
 
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.user-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .sidebar-footer {
-  /* Slim bar: the icons set the height, padding stays minimal. The
-   * bottom inset is only what the device's home indicator demands. */
-  padding: 3px 14px;
-  padding-bottom: max(3px, env(safe-area-inset-bottom));
+  gap: 8px;
+  padding: 12px 14px max(12px, env(safe-area-inset-bottom));
+
   border-top: 1px solid var(--separator);
   display: flex;
   align-items: center;
@@ -615,42 +705,44 @@ button {
 /* ---------- Note list ---------- */
 
 .search-box {
-  margin: 0 10px 8px;
+  margin: 0 16px;
   position: relative;
 }
 
 .search-box input {
   width: 100%;
-  font-size: 15px;
-  font-family: var(--font);
-  padding: 8px 12px 8px 30px;
-  border: none;
-  border-radius: 10px;
-  background: rgba(118, 118, 128, 0.12);
+  font: 15px var(--font);
+  padding: 10px 12px 10px 36px;
+  border: 1px solid var(--separator);
+  border-radius: var(--radius);
+  background: var(--bg);
   color: var(--label);
-  outline: none;
 }
 
-.search-box::before {
-  content: '⌕';
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  transform: translateY(-54%);
+.search-box input::placeholder {
   color: var(--label-secondary);
-  font-size: 16px;
+}
+
+.search-box input:focus {
+  outline: 2px solid var(--accent);
+}
+
+.search-box svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--label-secondary);
   pointer-events: none;
 }
 
 .list-sort {
-  padding: 0 12px 8px;
-  font-size: 12.5px;
-  color: var(--label-secondary);
-  display: flex;
-  align-items: center;
+  padding: 4px 14px;
+  border-bottom: 1px solid var(--separator);
 }
 
 .list-sort select {
+  min-height: 32px;
   font-family: var(--font);
   font-size: 12.5px;
   border: none;
@@ -720,8 +812,11 @@ button {
 }
 
 .note-group-label {
-  margin: 10px 8px 6px;
-  font-size: 15px;
+  margin: 18px 10px 8px;
+  font-size: 12px;
+  color: var(--label-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -762,8 +857,7 @@ button {
   justify-content: center;
 }
 
-.note-title .note-lock svg,
-.note-sub .shared-by svg {
+.note-title svg {
   vertical-align: -1px;
 }
 
@@ -776,12 +870,13 @@ button {
 }
 
 .view-toggle button {
+  justify-content: center;
   border: none;
   background: transparent;
   color: var(--label-secondary);
   cursor: pointer;
-  padding: 3px 6px;
-  border-radius: 6px;
+  padding: 7px;
+  border-radius: 7px;
   display: inline-flex;
   align-items: center;
 }
@@ -795,7 +890,7 @@ button {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
   gap: 10px;
-  padding: 2px 2px 10px;
+  padding: 12px 2px 10px;
 }
 
 .gallery-card {
@@ -833,7 +928,7 @@ button {
   align-self: stretch;
   flex: 1;
   padding: 8px 9px;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--label-secondary);
   background: var(--bg);
@@ -890,7 +985,7 @@ button {
   position: relative;
   overflow: hidden;
   border-radius: var(--radius);
-  margin-bottom: 6px;
+  margin-bottom: 2px;
 }
 
 .swipe-actions {
@@ -911,11 +1006,12 @@ button {
 }
 
 .swipe-actions .swipe-pin {
-  background: var(--accent);
+  background: var(--action);
+  color: var(--action-ink);
 }
 
 .swipe-actions .swipe-delete {
-  background: var(--destructive);
+  background: #c5342d;
 }
 
 .note-card {
@@ -923,13 +1019,14 @@ button {
   width: 100%;
   text-align: left;
   border: none;
-  background: var(--bg);
+  background: var(--bg-list);
   border-radius: var(--radius);
-  padding: 10px 12px;
+  padding: 13px 12px;
   cursor: pointer;
   color: var(--label);
   position: relative;
   touch-action: pan-y;
+  box-shadow: inset 0 -1px var(--separator);
 }
 
 .note-card.pinned {
@@ -938,34 +1035,49 @@ button {
 
 .note-card.selected {
   background: var(--accent-soft);
+  box-shadow: inset 4px 0 var(--action);
 }
 
-.note-card .note-title {
-  font-size: 15px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin: 0 0 2px;
-}
-
-.note-card .note-sub {
+.note-heading,
+.note-context {
   display: flex;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--label-secondary);
-  white-space: nowrap;
-  overflow: hidden;
+  align-items: center;
+  gap: 6px;
 }
 
-.note-card .note-sub .preview {
+.note-title,
+.note-sub,
+.note-context span {
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.note-card .note-sub .shared-by {
+.note-title {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.note-heading time,
+.note-context {
+  color: var(--label-secondary);
+  font-size: 12px;
+}
+
+.note-context {
+  margin-top: 7px;
+}
+
+.note-context svg {
   flex-shrink: 0;
-  color: var(--accent);
+}
+
+.note-sub {
+  font-size: 14px;
+  color: var(--label-secondary);
+  margin-top: 5px;
 }
 
 .note-card .note-actions {
@@ -981,6 +1093,12 @@ button {
  * an iPad with a trackpad qualifies, while pure touch screens (where
  * "hover" sticks to the last tap) rely on swipe instead. */
 @media (any-hover: hover) and (any-pointer: fine) {
+  @media (min-width: 901px) {
+    .pane-scroll:not(.selecting) .note-card:hover:has(.note-actions) time {
+      visibility: hidden;
+    }
+  }
+
   .note-card:hover .note-actions,
   .gallery-card:hover .note-actions {
     display: flex;
@@ -1077,8 +1195,8 @@ button {
   margin-top: 10px;
   border: none;
   border-radius: 10px;
-  background: var(--accent);
-  color: #fff;
+  background: var(--action);
+  color: var(--action-ink);
   font-family: var(--font);
   font-size: 15px;
   font-weight: 600;
@@ -1130,19 +1248,134 @@ button {
 
 /* ---------- Editor ---------- */
 
+.editor-empty {
+  display: grid;
+  place-items: center;
+  gap: 16px;
+  margin: auto;
+  color: var(--label-secondary);
+}
+
 .editor-toolbar {
+  container-type: inline-size;
   display: flex;
   align-items: center;
-  flex-wrap: wrap; /* two lines when needed — every option always visible */
+  flex-wrap: wrap;
   gap: 2px;
-  row-gap: 4px;
-  padding: 6px 14px;
+  padding: 8px 14px;
   border-bottom: 1px solid var(--separator);
   flex-shrink: 0;
-  position: sticky;
-  top: 0;
-  z-index: 5;
   background: var(--bg);
+}
+
+.more-tools {
+  position: relative;
+}
+
+.extra-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.editor-toolbar .more-toggle,
+.extra-actions span {
+  display: none;
+}
+
+@container (max-width: 560px) {
+  .editor-toolbar .more-toggle {
+    display: inline-flex;
+  }
+
+  .more-toggle[aria-expanded='false'] + .extra-actions,
+  .editor-toolbar .share-label {
+    display: none;
+  }
+
+  .extra-actions {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    z-index: 10;
+    flex-direction: column;
+    width: 212px;
+    max-height: calc(100dvh - 110px);
+    overflow-y: auto;
+    padding: 6px;
+    background: var(--bg);
+    border: 1px solid var(--separator);
+    border-radius: 12px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+  }
+
+  .extra-actions span {
+    display: inline;
+  }
+
+  .extra-actions .tb-btn {
+    justify-content: flex-start;
+    gap: 10px;
+    padding-inline: 12px;
+    font-size: 15px;
+    min-height: 44px;
+  }
+
+  .extra-actions .delete-action {
+    color: var(--destructive);
+  }
+
+  .editor-toolbar .folder-select {
+    max-width: min(32%, 150px);
+    min-height: 44px;
+  }
+
+  /* Saving/Saved sits in the free space beside the folder picker: giving it
+   * a row of its own pushed the whole note down on the first keystroke. */
+  .save-status {
+    flex: 100 1 0; /* only ever leftover space — never wraps the buttons */
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The long messages matter more than a steady layout. */
+  .save-status.wide {
+    order: 2;
+    flex-basis: 100%;
+    margin-block: 4px;
+  }
+}
+
+/* Above the formatting row and the note: in older Safari versions a size
+ * container is its own stacking context, so the More menu opened underneath. */
+.editor-toolbar:not(.format-tools) {
+  position: relative;
+  z-index: 6;
+}
+
+.format-tools {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-block: 5px;
+}
+
+.tool-divider {
+  flex: 0 0 1px;
+  height: 18px;
+  margin: 0 5px;
+  background: var(--separator);
+}
+
+.share-label {
+  margin-left: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.save-status {
+  margin-inline: 6px;
 }
 
 .editor-toolbar .spacer {
@@ -1150,11 +1383,12 @@ button {
 }
 
 .tb-btn {
+  flex-shrink: 0;
   border: none;
   background: transparent;
   border-radius: 7px;
   min-width: 32px;
-  height: 30px;
+  height: 34px;
   padding: 0 8px;
   font-size: 15px;
   color: var(--label);
@@ -1190,10 +1424,10 @@ button {
 }
 
 .editor-meta {
-  text-align: center;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.5;
   color: var(--label-secondary);
-  padding: 8px 0 0;
+  padding-top: 24px;
 }
 
 .editor-scroll {
@@ -1202,25 +1436,40 @@ button {
   padding: 0 max(22px, env(safe-area-inset-left)) 40px;
 }
 
-/* TipTap content — Apple-Notes-like typography. */
+.pane-editor .editor-scroll {
+  padding-inline: max(clamp(22px, 3vw, 56px), env(safe-area-inset-left));
+}
+
+.pane-editor .editor-scroll > * {
+  max-width: 680px;
+  margin-inline: auto;
+}
+
 .tiptap {
   outline: none;
   min-height: 60vh;
   font-size: 17px;
-  line-height: 1.45;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
   caret-color: var(--accent);
 }
 
 /* First line acts as the title, like Apple Notes. */
 .tiptap > :first-child {
-  font-size: 24px;
+  font-size: clamp(28px, 2.3vw, 34px);
+  line-height: 1.25;
   font-weight: 700;
-  letter-spacing: -0.3px;
-  margin-top: 14px;
+  letter-spacing: -0.6px;
+  margin: 12px 0 20px;
 }
 
 .tiptap p {
-  margin: 0.35em 0;
+  margin: 0.6em 0;
+}
+
+.tiptap li > p,
+.tiptap li > div > p {
+  margin: 0;
 }
 
 .tiptap h1 {
@@ -1369,7 +1618,7 @@ button {
 .tiptap ul[data-type='taskList'] li {
   display: flex;
   gap: 9px;
-  margin: 0.25em 0;
+  margin: 0.45em 0;
 }
 
 .tiptap ul[data-type='taskList'] li > label {
@@ -1404,13 +1653,13 @@ button {
   top: 2.5px;
   width: 4px;
   height: 9px;
-  border: solid #fff;
+  border: solid var(--bg);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
 
 .tiptap ul[data-type='taskList'] li[data-checked='true'] > div {
-  color: var(--label-tertiary);
+  color: var(--label-secondary);
   text-decoration: line-through;
 }
 
@@ -1796,7 +2045,7 @@ button {
   }
 
   .pane-editor,
-  .editor-scroll {
+  .pane-editor .editor-scroll {
     display: block;
     overflow: visible;
     height: auto;
@@ -1831,8 +2080,59 @@ button {
     display: flex;
   }
 
+  .desktop-new,
+  .share-label {
+    display: none;
+  }
+
+  .pane-list .pane-header {
+    flex-wrap: wrap;
+    padding-top: max(6px, env(safe-area-inset-top));
+  }
+
+  .mobile-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+
   .back-btn {
     display: inline-flex;
+    min-height: 44px;
+  }
+
+  .mobile-create {
+    display: flex;
+    justify-content: center;
+    padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--separator);
+    background: var(--bg);
+  }
+
+  .mobile-create .new-note {
+    width: min(100%, 340px);
+  }
+
+  .search-box input {
+    font-size: 16px;
+  }
+
+  .note-title {
+    font-size: 17px;
+  }
+
+  .pane-header .list-heading h2 {
+    font-size: 26px;
+  }
+
+  .view-toggle button,
+  .icon-btn,
+  .folder-row,
+  .list-sort select {
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
   }
 
   .folder-row .row-action {
@@ -1844,18 +2144,15 @@ button {
     display: none;
   }
 
-  /* Bigger formatting controls for fingers — trimmed padding and gap
-   * keep the same buttons per row (no fourth line). */
   .editor-toolbar {
-    gap: 1px;
-    padding-left: 8px;
-    padding-right: 8px;
+    gap: 0;
+    padding: 2px 8px;
   }
 
   .tb-btn {
-    height: 37px;
-    min-width: 35px;
-    padding: 0 4px;
+    height: 44px;
+    min-width: 44px;
+    padding: 0 6px;
     font-size: 17px;
   }
 
