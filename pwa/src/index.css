@@ -390,6 +390,17 @@ button {
   color: var(--action-ink);
 }
 
+/* ---------- Scrolling areas ---------- */
+
+/* These only ever scroll up and down. overflow-y on its own turns the other
+ * axis into `auto`, so anything a few pixels too wide let the whole pane slide
+ * sideways under a finger. */
+.pane-scroll,
+.editor-scroll,
+.modal-card {
+  overflow-x: hidden;
+}
+
 /* ---------- Three-pane shell ---------- */
 
 .shell {
@@ -627,7 +638,7 @@ button {
 
 .section-toggle {
   display: block;
-  width: 100%;
+  width: calc(100% - 8px); /* minus the section's side margins */
   text-align: left;
   border: none;
   background: transparent;
@@ -1356,7 +1367,8 @@ button {
 
 .format-tools {
   flex-wrap: nowrap;
-  overflow-x: auto;
+  overflow-x: auto; /* the one row that is meant to slide sideways */
+  overscroll-behavior-x: contain;
   scrollbar-width: thin;
   padding-block: 5px;
 }
